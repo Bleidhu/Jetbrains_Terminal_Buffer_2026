@@ -90,6 +90,15 @@ public class TerminalBuffer {
         moveCursor(0, amount);
     }
 
+    public void write(String text) {
+        for (char ch : text.toCharArray()) {
+            if (cursorCol >= width) break;
+
+            getLine(cursorRow).set(cursorCol,
+                    new TerminalCell(ch, Color.DEFAULT, Color.DEFAULT, 0));
+            cursorCol++;
+        }
+    }
 
     public void insert(String text) {
         for (char ch : text.toCharArray()) {
@@ -114,26 +123,55 @@ public class TerminalBuffer {
     }
 
     public void fillLine(char ch) {
+        ArrayList<TerminalCell> line = getLine(cursorRow);
+
+        for (int i = 0; i < width; i++) {
+            line.set(i, new TerminalCell(ch, Color.DEFAULT, Color.DEFAULT, 0));
+        }
     }
 
     private void newLine() {
+        if (cursorRow == height - 1) {
+            scrollUp();
+        } else {
+            cursorRow++;
+        }
 
     }
 
     private void scrollUp() {
+        if (size == capacity) {
+            head = (head + 1) % capacity;
+            size--;
+        }
+        int insertIndex = physicalIndex(size);
+        buffer.set(insertIndex, createEmptyLine());
+        size++;
     }
+
 
 //    private ArrayList<TerminalCell> copyLine(ArrayList<TerminalCell> line) {
 //    }
 
     public void insertEmptyLineBottom() {
+        scrollUp();
     }
 
     public void clearScreen() {
-
+        for (int i = 0; i < height; i++) {
+            int logical = screenStart() + i;
+            buffer.set(physicalIndex(logical), createEmptyLine());
+        }
+        setCursor(0, 0);
     }
 
     public void clearAll() {
+        for (int i = 0; i < capacity; i++) {
+            buffer.set(i, createEmptyLine());
+        }
+        head = 0;
+        size = height;
+        setCursor(0, 0);
     }
 
 //    private ArrayList<ArrayList<TerminalCell>> allLines() {
