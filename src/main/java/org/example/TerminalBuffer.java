@@ -1,6 +1,7 @@
 package org.example;
 
 import java.util.ArrayList;
+
 enum Color {
     DEFAULT, BLACK, RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE
 }
@@ -8,21 +9,21 @@ enum Color {
 
 public class TerminalBuffer {
 
-    private ArrayList<ArrayList<TerminalCell>> buffer;
+    private final ArrayList<ArrayList<TerminalCell>> buffer;
     private int cursorRow;
     private int cursorCol;
-    private int width;
-    private int height;
-    private int capacity;
+    private final int width;
+    private final int height;
+    private final int capacity;
     private int size;
-    private int maxScrollback;
+    private final int maxScrollback;
     private int head = 0;
 
     public TerminalBuffer(int width, int height, int maxScrollback) {
         this.width = width;
         this.height = height;
         this.maxScrollback = maxScrollback;
-        this.capacity = height+maxScrollback;
+        this.capacity = height + maxScrollback;
         this.buffer = new ArrayList<>();
 
         for (int i = 0; i < capacity; i++) {
@@ -31,6 +32,7 @@ public class TerminalBuffer {
         this.size = height;
 
     }
+
     //circular buffer indexing
     private int physicalIndex(int logicalIndex) {
         return (head + logicalIndex) % capacity;
@@ -39,11 +41,13 @@ public class TerminalBuffer {
     private int screenStart() {
         return size - height;
     }
+
     // lines
     public ArrayList<TerminalCell> getLine(int row) {
         int logicalIndex = screenStart() + row;
         return buffer.get(physicalIndex(logicalIndex));
     }
+
     private ArrayList<TerminalCell> createEmptyLine() {
         ArrayList<TerminalCell> cells = new ArrayList<>(width);
         for (int i = 0; i < width; i++) {
@@ -51,13 +55,15 @@ public class TerminalBuffer {
         }
         return cells;
     }
+
     // cells
     private TerminalCell emptyCell() {
         return new TerminalCell(' ', Color.DEFAULT, Color.DEFAULT, 0);
     }
 
 //    private TerminalCell newCell(char ch) {
-////        return new TerminalCell(ch, currentFg, currentBg, currentStyles.clone());
+
+    /// /        return new TerminalCell(ch, currentFg, currentBg, currentStyles.clone());
 //    }
 
     // Cursor handling
@@ -94,8 +100,7 @@ public class TerminalBuffer {
         for (char ch : text.toCharArray()) {
             if (cursorCol >= width) break;
 
-            getLine(cursorRow).set(cursorCol,
-                    new TerminalCell(ch, Color.DEFAULT, Color.DEFAULT, 0));
+            getLine(cursorRow).set(cursorCol, new TerminalCell(ch, Color.DEFAULT, Color.DEFAULT, 0));
             cursorCol++;
         }
     }
@@ -174,21 +179,61 @@ public class TerminalBuffer {
         setCursor(0, 0);
     }
 
-//    private ArrayList<ArrayList<TerminalCell>> allLines() {
-//    }
-//
-//    public char getChar(int row, int col) {
-//    }
+    private ArrayList<ArrayList<TerminalCell>> allLines() {
+        ArrayList<ArrayList<TerminalCell>> lines = new ArrayList<>(size);
 
-//    public String getScreenContent() {
-//    }
-//
-//    public String getAllContent() {
-//    }
-//
-//    private String linesToString(ArrayList<ArrayList<TerminalCell>> lines) {
-//
-//    }
+        for (int i = 0; i < size; i++) {
+            lines.add(buffer.get(physicalIndex(i)));
+        }
+
+        return lines;
+    }
+
+    private ArrayList<ArrayList<TerminalCell>> screenLines() {
+        ArrayList<ArrayList<TerminalCell>> lines = new ArrayList<>(height);
+
+        for (int r = 0; r < height; r++) {
+            lines.add(getLine(r));
+        }
+
+        return lines;
+    }
+
+    public char getChar(int row, int col) {
+        return getLine(row).get(col).ch;
+    }
+
+    public String getLineAsString(int row) {
+        StringBuilder sb = new StringBuilder(width);
+        for (TerminalCell c : getLine(row)) {
+            sb.append(c.ch);
+        }
+        return sb.toString();
+    }
+
+    public String getScreenContent() {
+        StringBuilder sb = new StringBuilder();
+
+        for (int r = 0; r < height; r++) {
+            sb.append(getLineAsString(r));
+            if (r < height - 1) sb.append('\n');
+        }
+        return sb.toString();
+    }
+
+    public String getAllContent() {
+        StringBuilder sb = new StringBuilder();
+
+        for (int i = 0; i < size; i++) {
+            ArrayList<TerminalCell> line = buffer.get(physicalIndex(i));
+            for (TerminalCell c : line) {
+                sb.append(c.ch);
+            }
+            sb.append('\n');
+        }
+
+        return sb.toString();
+    }
 
     public String render() {
         StringBuilder sb = new StringBuilder();
