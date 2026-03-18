@@ -4,6 +4,7 @@ import java.util.ArrayList;
 enum Color {
     DEFAULT, BLACK, RED, GREEN, YELLOW, BLUE, MAGENTA, CYAN, WHITE
 }
+//denote styles as bit activations -> could be easily edited via binary oparations
 
 public class TerminalBuffer {
 
@@ -13,6 +14,7 @@ public class TerminalBuffer {
     private int width;
     private int height;
     private int maxScrollback;
+    private int head = 0;
 
     public TerminalBuffer(int width, int height, int maxScrollback) {
         this.width = width;
@@ -26,16 +28,21 @@ public class TerminalBuffer {
         }
     }
     public void moveCursorUp(int amount) {
-
+        cursorRow += amount;
+        cursorRow = Math.max(0, cursorRow);
     }
     public void moveCursorDown(int amount) {
-
+        cursorRow -= amount;
+        cursorRow = Math.min(cursorRow, height);
     }
     public void moveCursorLeft(int amount) {
+        cursorCol -= amount;
+        cursorCol = Math.max(0, cursorCol);
 
     }
     public void moveCursorRight(int amount) {
-
+        cursorCol += amount;
+        cursorCol = Math.min(cursorCol, width);
     }
 
     private ArrayList<TerminalCell> createEmptyLine() {
@@ -54,13 +61,17 @@ public class TerminalBuffer {
 //    }
 
     public void setCursor(int row, int col) {
+        cursorRow = clamp(row, 0, height - 1);
+        cursorCol = clamp(col, 0, width - 1);
     }
 
     public void moveCursor(int dRow, int dCol) {
+        setCursor(cursorRow + dRow, cursorCol + dCol);
     }
 
-//    private int clamp(int v, int min, int max) {
-//    }
+    private int clamp(int v, int min, int max) {
+        return Math.max(min, Math.min(max, v));
+    }
 
     public void insert(String text) {
         for (char ch : text.toCharArray()) {
@@ -100,7 +111,8 @@ public class TerminalBuffer {
 //    public char getChar(int row, int col) {
 //    }
     public ArrayList<TerminalCell> getLine(int row) {
-        return screen.get(row);
+        int physical = (head + row) % height;
+        return screen.get(physical);
     }
 
 //    public String getScreenContent() {
