@@ -2,6 +2,7 @@ package org.example;
 
 public class Main {
     public static void main(String[] args) {
-        System.out.println("Hello, World!");
+        TerminalBuffer term = new TerminalBuffer(10, 20, 40);
+        System.out.println(term.render());
     }
 }
